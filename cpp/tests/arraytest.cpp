@@ -62,7 +62,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
 {
     string textTestFile = ".texttestfile";
     string binTestFile = ".bintestfile";
-    //empty
     Array arr;
     BOOST_CHECK_NO_THROW(arr.writeToFile(textTestFile));
     BOOST_CHECK_NO_THROW(arr.writeToFileBinary(binTestFile));
@@ -71,7 +70,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     arr = Array(binTestFile, true);
     BOOST_CHECK_EQUAL(arr.getSize(), 0);
     
-    //not empty
     arr.add("123");
     arr.add("456");
     BOOST_CHECK_NO_THROW(arr.writeToFile(textTestFile));
@@ -84,7 +82,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     BOOST_CHECK_EQUAL(textArr.get(0), arr.get(0));
     BOOST_CHECK_EQUAL(textArr.get(1), arr.get(1));
 
-    //wrong file paths
     string badPath = "/.txt....";
     BOOST_CHECK_THROW(arr.writeToFile(badPath), std::ios_base::failure);
     BOOST_CHECK_THROW(arr.writeToFileBinary(badPath), std::ios_base::failure);

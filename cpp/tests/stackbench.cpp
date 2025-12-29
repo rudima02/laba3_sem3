@@ -19,7 +19,6 @@ static void StackAdd(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(StackAdd);
 
 static void StackRemove(benchmark::State& state)
@@ -40,7 +39,6 @@ static void StackRemove(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(StackRemove);
 
 BENCHMARK_MAIN();

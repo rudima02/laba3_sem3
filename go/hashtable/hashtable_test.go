@@ -117,7 +117,6 @@ func TestToString(t *testing.T) {
 func TestIO(t *testing.T) {
 	textTestFile := ".texttestfile"
 	binTestFile := ".bintestfile"
-	//empty
 	ht := NewHashTable(0)
 	require.Nil(t, ht.WriteToFile(textTestFile))
 	require.Nil(t, ht.WriteToFileBinary(binTestFile))
@@ -126,7 +125,6 @@ func TestIO(t *testing.T) {
 	ht, err = ReadHashTableFromFileBinary(binTestFile)
 	require.Nil(t, err)
 
-	//not empty
 	ht.Insert(1, 11)
 	ht.Insert(2, 22)
 	ht.Insert(3, 33)
@@ -142,7 +140,6 @@ func TestIO(t *testing.T) {
 	require.Equal(t, textHT.ToString(), binHT.ToString())
 	require.Equal(t, textHT.ToString(), ht.ToString())
 
-	//wrong file paths
 	badPath := "/.txt...."
 	assert.Error(t, ht.WriteToFile(badPath))
 	assert.Error(t, ht.WriteToFileBinary(badPath))

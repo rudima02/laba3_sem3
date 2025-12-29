@@ -35,7 +35,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
 {
     string textTestFile = ".texttestfile";
     string binTestFile = ".bintestfile";
-    //empty
     Stack s;
     BOOST_CHECK_NO_THROW(s.writeToFile(textTestFile));
     BOOST_CHECK_NO_THROW(s.writeToFileBinary(binTestFile));
@@ -44,7 +43,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     s = Stack(binTestFile, true);
     BOOST_CHECK_EQUAL(s.toString(), "");
 
-    //not empty
     s.push("1");
     s.push("2");
     s.push("3");
@@ -56,7 +54,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     BOOST_CHECK_EQUAL(textStack.toString(), binStack.toString());
     BOOST_CHECK_EQUAL(textStack.toString(), s.toString());
 
-    //wrong file paths
     string badPath = "/.txt....";
     BOOST_CHECK_THROW(s.writeToFile(badPath), std::ios_base::failure);
     BOOST_CHECK_THROW(s.writeToFileBinary(badPath), std::ios_base::failure);

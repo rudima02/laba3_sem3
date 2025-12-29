@@ -93,19 +93,19 @@ func TestRemove(t *testing.T) {
 	fl.AddTail("2")
 	fl.AddTail("3")
 	fl.AddTail("4")
-	assert.Equal(t, true, fl.RemoveHead()) //1
-	assert.Equal(t, true, fl.RemoveTail()) //4
-	assert.Equal(t, false, fl.Remove(2))   //no
-	assert.Equal(t, false, fl.Remove(4))   //no
-	assert.Equal(t, true, fl.Remove(1))    //3
+	assert.Equal(t, true, fl.RemoveHead()) 
+	assert.Equal(t, true, fl.RemoveTail()) 
+	assert.Equal(t, false, fl.Remove(2))   
+	assert.Equal(t, false, fl.Remove(4))   
+	assert.Equal(t, true, fl.Remove(1))    
 	assert.Equal(t, true, fl.RemoveKey("2", 1))
 	require.Nil(t, fl.Head)
 
 	fl.AddTail("1")
-	assert.Equal(t, true, fl.Remove(0))     //1
-	assert.Equal(t, false, fl.Remove(1))    //no
-	assert.Equal(t, false, fl.RemoveHead()) //no
-	assert.Equal(t, false, fl.RemoveTail()) //no
+	assert.Equal(t, true, fl.Remove(0))     
+	assert.Equal(t, false, fl.Remove(1))    
+	assert.Equal(t, false, fl.RemoveHead()) 
+	assert.Equal(t, false, fl.RemoveTail()) 
 	require.Nil(t, fl.Head)
 
 	fl.AddTail("1")
@@ -144,7 +144,6 @@ func TestPrint(t *testing.T) {
 func TestIO(t *testing.T) {
 	textTestFile := ".texttestfile"
 	binTestFile := ".bintestfile"
-	//empty
 	fl := &ForwardList{nil}
 	require.Nil(t, fl.WriteToFile(textTestFile))
 	require.Nil(t, fl.WriteToFileBinary(binTestFile))
@@ -155,7 +154,6 @@ func TestIO(t *testing.T) {
 	require.Nil(t, err)
 	require.Nil(t, fl.Head)
 
-	//not empty
 	fl.AddTail("123")
 	fl.AddTail("456")
 	require.Nil(t, fl.WriteToFile(textTestFile))
@@ -168,7 +166,6 @@ func TestIO(t *testing.T) {
 	require.Equal(t, textArr.PrintFromHead(), binArr.PrintFromHead())
 	require.Equal(t, textArr.PrintFromHead(), fl.PrintFromHead())
 
-	//wrong file paths
 	badPath := "/.txt...."
 	assert.Error(t, fl.WriteToFile(badPath))
 	assert.Error(t, fl.WriteToFileBinary(badPath))

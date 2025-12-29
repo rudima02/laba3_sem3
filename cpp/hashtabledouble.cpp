@@ -1,209 +1,181 @@
 #include "hashtabledouble.hpp"
 
-HashTableDouble::HashTableDouble(size_t capacity) : size(0), capacity(capacity), table(new Entry*[capacity])
+HashTableDouble::HashTableDouble(size_t cap)
+    : size(0), capacity(cap), table(new Entry*[cap])
 {
-    initialiseTable();
+    initTable();
 }
 
 HashTableDouble::~HashTableDouble()
 {
-    deleteTable(this->table, this->capacity);
+    freeTable(table, capacity);
 }
 
-HashTableDouble::HashTableDouble(std::string &file, bool binary) : size(0), capacity(2), table(new Entry*[2])
+HashTableDouble::HashTableDouble(const std::string& file, bool binary)
+    : size(0), capacity(2), table(new Entry*[2])
 {
-    initialiseTable();
-    if(binary)
-    {
-        std::ifstream ifs(file, std::ifstream::binary);
-        if(!ifs.is_open())
-        {
-            throw std::ios_base::failure("cant open file");
-        }
+    initTable();
 
-        int key;
-        int val;
-        while(ifs.read((char*)&key, sizeof(key)).gcount() == sizeof(key))
+    if (binary)
+    {
+        std::ifstream ifs(file, std::ios::binary);
+        if (!ifs)
+            throw std::ios_base::failure("cant open file");
+
+        int key, value;
+        while (ifs.read(reinterpret_cast<char*>(&key), sizeof(key)))
         {
-            if(ifs.read((char*)&val, sizeof(val)).gcount() == sizeof(val))
+            if (!ifs.read(reinterpret_cast<char*>(&value), sizeof(value)))
             {
-                insert(key, val);
-            }
-            else
-            {
-                deleteTable(this->table, this->capacity);
+                freeTable(table, capacity);
                 throw std::ios_base::failure("bad file");
             }
+            insert(key, value);
         }
-        if(ifs.gcount() != 0)
+
+        if (!ifs.eof())
         {
-            deleteTable(this->table, this->capacity);
+            freeTable(table, capacity);
             throw std::ios_base::failure("bad file");
         }
-        ifs.close();
     }
     else
     {
-        std::ifstream ifs(file, std::ifstream::binary);
-        if(!ifs.is_open())
-        {
+        std::ifstream ifs(file);
+        if (!ifs)
             throw std::ios_base::failure("cant open file");
-        }
 
-        std::string a;
-        while(ifs >> a)
+        std::string token;
+        while (ifs >> token)
         {
-            size_t index = a.find(':');
-            if(index == std::string::npos)
+            auto pos = token.find(':');
+            if (pos == std::string::npos)
             {
-                deleteTable(this->table, this->capacity);
+                freeTable(table, capacity);
                 throw std::ios_base::failure("bad file");
             }
-            std::string keyStr = a.substr(0, index);
-            std::string valStr = a.substr(index+1, a.size() - index - 1);
-            int key;
-            int val;
+
             try
             {
-                key = std::stoi(keyStr);
-                val = std::stoi(valStr);
-            } catch(...)
+                int key = std::stoi(token.substr(0, pos));
+                int val = std::stoi(token.substr(pos + 1));
+                insert(key, val);
+            }
+            catch (...)
             {
-                deleteTable(this->table, this->capacity);
+                freeTable(table, capacity);
                 throw std::ios_base::failure("bad file");
             }
-            insert(key, val);
         }
-
-        ifs.close();
     }
 }
 
-void HashTableDouble::initialiseTable()
+void HashTableDouble::initTable()
 {
-    for(size_t i = 0; i < this->capacity; i++)
-    {
-        this->table[i] = nullptr;
-    }
+    for (size_t i = 0; i < capacity; ++i)
+        table[i] = nullptr;
 }
 
-void HashTableDouble::deleteTable(Entry **table, size_t capacity)
+void HashTableDouble::freeTable(Entry** t, size_t cap)
 {
-    if(table != nullptr)
-    {
-        for(size_t i = 0; i < capacity; i++)
-        {
-            delete table[i];
-        }
-        delete[] table;
-    }
+    if (!t) return;
+
+    for (size_t i = 0; i < cap; ++i)
+        delete t[i];
+
+    delete[] t;
 }
 
 void HashTableDouble::rehash()
 {
-    Entry **oldTable = this->table;
-    size_t oldCapacity = this->capacity;
-    this->size = 0;
+    Entry** oldTable = table;
+    size_t oldCap = capacity;
 
-    //find new prime capacity
-    this->capacity = this->capacity * 2;
-    if(this->capacity % 2 == 0)
-    {
-        this->capacity++;
-    }
+    size = 0;
+    capacity = capacity * 2 + 1;
+
     while (true)
     {
-        bool isPrime = true;
-        for (size_t i = 3; i * i <= this->capacity; i += 2)
+        bool prime = true;
+        for (size_t i = 3; i * i <= capacity; i += 2)
         {
-            if (this->capacity % i == 0)
+            if (capacity % i == 0)
             {
-                isPrime = false;
+                prime = false;
                 break;
             }
         }
-        
-        if(isPrime)
-        {
-            break;
-        }
-        this->capacity += 2;
+        if (prime) break;
+        capacity += 2;
     }
 
-    this->table = new Entry*[this->capacity];
-    initialiseTable();
-    for(size_t i = 0; i < oldCapacity; i++)
+    table = new Entry*[capacity];
+    initTable();
+
+    for (size_t i = 0; i < oldCap; ++i)
     {
-        if(oldTable[i] != nullptr && !oldTable[i]->deleted)
-        {
+        if (oldTable[i] && !oldTable[i]->deleted)
             insert(oldTable[i]->key, oldTable[i]->value);
-        }
     }
 
-    deleteTable(oldTable, oldCapacity);
+    freeTable(oldTable, oldCap);
 }
 
-size_t HashTableDouble::hash1(int key)
+size_t HashTableDouble::hash1(int key) const
 {
-    double x = key * 0.6180339887;
-    if(x < 0)
-    {
-        x = -x;
-    }
-    double xx = x - size_t(x);
-    return size_t(xx * this->capacity);
+    double x = std::abs(key * 0.6180339887);
+    return static_cast<size_t>((x - static_cast<size_t>(x)) * capacity);
 }
 
-size_t HashTableDouble::hash2(int key)
+size_t HashTableDouble::hash2(int key) const
 {
-    return (key % (this->capacity - 1)) + 1;
+    return (key % (capacity - 1)) + 1;
 }
 
-bool HashTableDouble::contains(int key)
+bool HashTableDouble::contains(int key) const
 {
     size_t h1 = hash1(key);
     size_t h2 = hash2(key);
 
-    for(size_t i = 0; i < this->capacity; i++)
+    for (size_t i = 0; i < capacity; ++i)
     {
-        size_t h = (h1 + i * h2) % this->capacity;
-        if(this->table[h] == nullptr)
-        {
+        size_t h = (h1 + i * h2) % capacity;
+        if (!table[h])
             return false;
-        }
-        if(this->table[h]->key == key)
-        {
-            return !this->table[h]->deleted;
-        }
+
+        if (table[h]->key == key)
+            return !table[h]->deleted;
     }
     return false;
 }
 
 void HashTableDouble::insert(int key, int value)
 {
-    if(((double) this->size / this->capacity) > MAX_LOAD)
-    {
+    if (static_cast<double>(size) / capacity > MAX_LOAD)
         rehash();
-    }
+
     size_t h1 = hash1(key);
     size_t h2 = hash2(key);
 
-    for(size_t i = 0; i < this->capacity; i++)
+    for (size_t i = 0; i < capacity; ++i)
     {
-        size_t h = (h1 + i * h2) % this->capacity;
-        if(this->table[h] == nullptr)
+        size_t h = (h1 + i * h2) % capacity;
+
+        if (!table[h])
         {
-            this->table[h] = new Entry{key, value, false};
-            this->size++;
+            table[h] = new Entry{key, value, false};
+            ++size;
             return;
         }
-        else if(this->table[h]->key == key)
+
+        if (table[h]->key == key)
         {
-            this->table[h]->deleted = false;
-            this->table[h]->value = value;
+            table[h]->value = value;
+            table[h]->deleted = false;
             return;
         }
     }
+
     rehash();
     insert(key, value);
 }
@@ -213,98 +185,85 @@ bool HashTableDouble::remove(int key)
     size_t h1 = hash1(key);
     size_t h2 = hash2(key);
 
-    for(size_t i = 0; i < this->capacity; i++)
+    for (size_t i = 0; i < capacity; ++i)
     {
-        size_t h = (h1 + i * h2) % this->capacity;
-        if(this->table[h] == nullptr)
-        {
+        size_t h = (h1 + i * h2) % capacity;
+
+        if (!table[h])
             return false;
-        }
-        else if(this->table[h]->key == key)
+
+        if (table[h]->key == key && !table[h]->deleted)
         {
-            if(this->table[h]->deleted)
-            {
-                return false;
-            }
-            this->table[h]->deleted = true;
+            table[h]->deleted = true;
             return true;
         }
     }
     return false;
 }
 
-int HashTableDouble::get(int key)
+int HashTableDouble::get(int key) const
 {
     size_t h1 = hash1(key);
     size_t h2 = hash2(key);
 
-    for(size_t i = 0; i < this->capacity; i++)
+    for (size_t i = 0; i < capacity; ++i)
     {
-        size_t h = (h1 + i * h2) % this->capacity;
-        if(this->table[h] == nullptr)
+        size_t h = (h1 + i * h2) % capacity;
+
+        if (!table[h])
+            throw std::out_of_range("not found");
+
+        if (table[h]->key == key)
         {
-            throw std::out_of_range("null");
-        }
-        else if(this->table[h]->key == key)
-        {
-            if(this->table[h]->deleted)
-            {
+            if (table[h]->deleted)
                 throw std::out_of_range("deleted");
-            }
-            else
-            {
-                return this->table[h]->value;
-            }
+            return table[h]->value;
         }
     }
-    throw std::out_of_range("null");
+    throw std::out_of_range("not found");
 }
 
-std::string HashTableDouble::toString()
+std::string HashTableDouble::toString() const
 {
-    std::string result = "";
-    for(size_t i = 0; i < this->capacity; i++)
+    std::string result;
+    for (size_t i = 0; i < capacity; ++i)
     {
-        if(this->table[i] != nullptr && !this->table[i]->deleted)
+        if (table[i] && !table[i]->deleted)
         {
-            result += std::to_string(this->table[i]->key) + " : "
-            + std::to_string(this->table[i]->value) + "\n";
+            result += std::to_string(table[i]->key)
+                   + " : "
+                   + std::to_string(table[i]->value)
+                   + "\n";
         }
     }
     return result;
 }
 
-void HashTableDouble::writeToFile(std::string &file)
+void HashTableDouble::writeToFile(const std::string& file) const
 {
     std::ofstream ofs(file);
-    if(!ofs.is_open())
-    {
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
 
-    for(size_t i = 0; i < this->capacity; i++)
+    for (size_t i = 0; i < capacity; ++i)
     {
-        if(this->table[i] != nullptr && !this->table[i]->deleted)
-        {
-            ofs << std::to_string(this->table[i]->key) << ":" << std::to_string(this->table[i]->value) << " ";
-        }
+        if (table[i] && !table[i]->deleted)
+            ofs << table[i]->key << ":" << table[i]->value << " ";
     }
 }
 
-void HashTableDouble::writeToFileBinary(std::string &file)
+void HashTableDouble::writeToFileBinary(const std::string& file) const
 {
-    std::ofstream ofs(file, std::ofstream::binary);
-    if(!ofs.is_open())
-    {
+    std::ofstream ofs(file, std::ios::binary);
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
 
-    for(size_t i = 0; i < this->capacity; i++)
+    for (size_t i = 0; i < capacity; ++i)
     {
-        if(this->table[i] != nullptr && !this->table[i]->deleted)
+        if (table[i] && !table[i]->deleted)
         {
-            ofs.write((char*)&this->table[i]->key, sizeof(this->table[i]->key));
-            ofs.write((char*)&this->table[i]->value, sizeof(this->table[i]->value));
+            ofs.write(reinterpret_cast<char*>(&table[i]->key), sizeof(int));
+            ofs.write(reinterpret_cast<char*>(&table[i]->value), sizeof(int));
         }
     }
 }

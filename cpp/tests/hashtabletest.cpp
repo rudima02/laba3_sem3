@@ -78,7 +78,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
 {
     string textTestFile = ".texttestfile";
     string binTestFile = ".bintestfile";
-    //empty
     HashTableDouble *ht = new HashTableDouble(7);
     BOOST_CHECK_NO_THROW(ht->writeToFile(textTestFile));
     BOOST_CHECK_NO_THROW(ht->writeToFileBinary(binTestFile));
@@ -89,7 +88,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     ht = new HashTableDouble(binTestFile, true);
     BOOST_CHECK_EQUAL(ht->toString(), "");
     
-    //not empty
     ht->insert(1, 1);
     ht->insert(2, 2);
     ht->insert(3, 3);
@@ -102,7 +100,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     BOOST_CHECK_EQUAL(textHT.toString(), binHT.toString());
     BOOST_CHECK_EQUAL(binHT.toString(), ht->toString());
 
-    //wrong file paths
     string badPath = "/.txt....";
     BOOST_CHECK_THROW(ht->writeToFile(badPath), std::ios_base::failure);
     BOOST_CHECK_THROW(ht->writeToFileBinary(badPath), std::ios_base::failure);

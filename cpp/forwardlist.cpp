@@ -1,331 +1,288 @@
 #include "forwardlist.hpp"
 
-ForwardListNode::ForwardListNode(std::string key) : next(nullptr), key(key) {}
+ForwardListNode::ForwardListNode(const std::string& value)
+    : next(nullptr), key(value)
+{
+}
 
-ForwardList::ForwardList() : head(nullptr){}
+ForwardList::ForwardList()
+    : head(nullptr)
+{
+}
 
 ForwardList::~ForwardList()
 {
-    deleteForwardList();
+    clear();
 }
 
-ForwardList::ForwardList(std::string &file, bool binary) : head(nullptr)
+ForwardList::ForwardList(const std::string& file, bool binary)
+    : ForwardList()
 {
-    if(binary)
+    if (binary)
     {
-        std::ifstream ifs(file, std::ifstream::binary);
-        if(!ifs.is_open())
-        {
+        std::ifstream ifs(file, std::ios::binary);
+        if (!ifs)
             throw std::ios_base::failure("cant open file");
-        }
 
-        ForwardListNode *tail;
-        size_t stringSize;
-        while(ifs.read((char*)&stringSize, sizeof(stringSize)).gcount() == sizeof(stringSize))
+        ForwardListNode* tail = nullptr;
+        size_t strSize;
+
+        while (ifs.read(reinterpret_cast<char*>(&strSize), sizeof(strSize)))
         {
-            char s[stringSize+1];
-            ifs.read(s, stringSize+1);// \0
-            if(ifs.gcount() != stringSize+1)
+            char* buffer = new char[strSize + 1];
+
+            if (!ifs.read(buffer, strSize + 1))
             {
-                ifs.close();
-                deleteForwardList();
+                delete[] buffer;
+                clear();
                 throw std::ios_base::failure("bad file");
             }
 
-            if(this->head == nullptr)
+            auto* node = new ForwardListNode(buffer);
+            delete[] buffer;
+
+            if (!head)
             {
-                addHead(s);
-                tail = this->head;
+                head = node;
+                tail = node;
             }
             else
             {
-                tail->next = new ForwardListNode(s);
-                tail = tail->next;
+                tail->next = node;
+                tail = node;
             }
         }
-        if(ifs.gcount() != 0)
+
+        if (!ifs.eof())
         {
-            deleteForwardList();
-            ifs.close();
+            clear();
             throw std::ios_base::failure("bad file");
         }
-        ifs.close();
     }
     else
     {
         std::ifstream ifs(file);
-        if(!ifs.is_open())
-        {
+        if (!ifs)
             throw std::ios_base::failure("cant open file");
-        }
-        std::string a;
-        ForwardListNode *tail;
-        while(ifs >> a)
+
+        ForwardListNode* tail = nullptr;
+        std::string value;
+
+        while (ifs >> value)
         {
-            if(this->head == nullptr)
+            auto* node = new ForwardListNode(value);
+
+            if (!head)
             {
-                addHead(a);
-                tail = this->head;
+                head = node;
+                tail = node;
             }
             else
             {
-                tail->next = new ForwardListNode(a);
-                tail = tail->next;
+                tail->next = node;
+                tail = node;
             }
         }
-        ifs.close();
     }
 }
 
-void ForwardList::deleteForwardList()
+void ForwardList::clear()
 {
-    ForwardListNode *node = this->head;
-    while(node != nullptr)
+    while (head)
     {
-        ForwardListNode *toDelete = node;
-        node = node->next;
-        delete toDelete;
+        ForwardListNode* next = head->next;
+        delete head;
+        head = next;
     }
 }
 
-bool ForwardList::insert(std::string key, size_t index)
+bool ForwardList::insert(const std::string& key, size_t index)
 {
-    if(index == 0)
+    if (index == 0)
     {
         addHead(key);
         return true;
     }
-    
-    ForwardListNode *node = this->head;
-    for(size_t i = 0; i < index - 1; i++)
-    {
-        if(node == nullptr)
-        {
-            break;
-        }
+
+    ForwardListNode* node = head;
+    for (size_t i = 0; i + 1 < index && node; ++i)
         node = node->next;
-    }
-    if(node == nullptr)
-    {
+
+    if (!node)
         return false;
-    }
-    ForwardListNode *newNode = new ForwardListNode(key);
+
+    auto* newNode = new ForwardListNode(key);
     newNode->next = node->next;
     node->next = newNode;
+
     return true;
 }
 
 bool ForwardList::remove(size_t index)
 {
-    if(index == 0)
-    {
-        return removeHead();
-    }
-
-    ForwardListNode *node = this->head;
-    for(size_t i = 0; i < index - 1; i++)
-    {
-        if(node == nullptr)
-        {
-            break;
-        }
-        node = node->next;
-    }
-    if(node == nullptr)
-    {
+    if (!head)
         return false;
-    }
-    ForwardListNode *toDelete = node->next;
-    if(toDelete != nullptr)
-    {
-        node->next = toDelete->next;
-        delete toDelete;
-        return true;
-    }
-    return false;
-}
 
-void ForwardList::addTail(std::string key)
-{
-    if(this->head == nullptr)
-    {
-        this->head = new ForwardListNode(key);
-        return;
-    }
-    ForwardListNode *node = this->head;
-    while(node->next != nullptr)
-    {
-        node = node->next;
-    }
-    node->next = new ForwardListNode(key);
-}
-
-void ForwardList::addHead(std::string key)
-{
-    if(this->head == nullptr)
-    {
-        this->head = new ForwardListNode(key);
-        return;
-    }
-    ForwardListNode *node = new ForwardListNode(key);
-    node->next = this->head;
-    this->head = node;
-}
-
-bool ForwardList::removeTail()
-{
-    if(this->head == nullptr)
-    {
-        return false;
-    }
-
-    ForwardListNode *node = this->head;
-    if(node->next == nullptr)
-    {
+    if (index == 0)
         return removeHead();
-    }
-    while(node->next->next != nullptr)
-    {
+
+    ForwardListNode* node = head;
+    for (size_t i = 0; i + 1 < index && node; ++i)
         node = node->next;
-    }
-    delete node->next;
-    node->next = nullptr;
+
+    if (!node || !node->next)
+        return false;
+
+    ForwardListNode* toDelete = node->next;
+    node->next = toDelete->next;
+    delete toDelete;
+
     return true;
+}
+
+void ForwardList::addHead(const std::string& key)
+{
+    auto* node = new ForwardListNode(key);
+    node->next = head;
+    head = node;
+}
+
+void ForwardList::addTail(const std::string& key)
+{
+    auto* node = new ForwardListNode(key);
+
+    if (!head)
+    {
+        head = node;
+        return;
+    }
+
+    ForwardListNode* cur = head;
+    while (cur->next)
+        cur = cur->next;
+
+    cur->next = node;
 }
 
 bool ForwardList::removeHead()
 {
-    if(this->head == nullptr)
-    {
+    if (!head)
         return false;
-    }
 
-    ForwardListNode *toDelete = this->head;
-    this->head = toDelete->next;
+    ForwardListNode* toDelete = head;
+    head = head->next;
     delete toDelete;
+
     return true;
 }
 
-std::string ForwardList::toStringFromHead()
+bool ForwardList::removeTail()
 {
-    ForwardListNode *node = this->head;
-    if(node == nullptr)
-    {
-        return "";
-    }
-    std::string a = "";
-    while(node->next != nullptr)
-    {
-        a += node->key + ' ';
+    if (!head)
+        return false;
+
+    if (!head->next)
+        return removeHead();
+
+    ForwardListNode* node = head;
+    while (node->next->next)
         node = node->next;
-    }
-    a += node->key;
-    return a;
+
+    delete node->next;
+    node->next = nullptr;
+
+    return true;
 }
 
-void ForwardList::toStringFromTailRec(std::string &s, ForwardListNode *node)
+std::string ForwardList::toStringFromHead() const
 {
-    if(node == nullptr)
+    std::string result;
+    for (ForwardListNode* node = head; node; node = node->next)
     {
-        return;
+        result += node->key;
+        if (node->next)
+            result += ' ';
     }
+    return result;
+}
+
+void ForwardList::toStringFromTailRec(std::string& s, ForwardListNode* node) const
+{
+    if (!node)
+        return;
+
     toStringFromTailRec(s, node->next);
     s += node->key + " ";
 }
 
-std::string ForwardList::toStringFromTail()
+std::string ForwardList::toStringFromTail() const
 {
-    std::string s = "";
-    if(this->head == nullptr)
-    {
-        return s;
-    }
-    toStringFromTailRec(s, this->head->next);
-    return s + this->head->key;
+    if (!head)
+        return "";
+
+    std::string result;
+    toStringFromTailRec(result, head->next);
+    return result + head->key;
 }
 
-bool ForwardList::removeKey(std::string key, size_t num)
+bool ForwardList::removeKey(const std::string& key, size_t num)
 {
-    if(this->head == nullptr || num == 0)
-    {
+    if (!head || num == 0)
         return false;
-    }
-    size_t n = 1;
-    ForwardListNode *node = this->head;
-    if(node->key == key)
+
+    size_t count = 0;
+
+    if (head->key == key && ++count == num)
+        return removeHead();
+
+    ForwardListNode* node = head;
+    while (node->next)
     {
-        if(num == n)
+        if (node->next->key == key && ++count == num)
         {
-            return removeHead();
-        }
-        n++;
-    }
-    while(node->next != nullptr)
-    {
-        if(node->next->key == key)
-        {
-            if(n == num)
-            {
-                ForwardListNode *toDelete = node->next;
-                node->next = toDelete->next;
-                delete toDelete;
-                return true;
-            }
-            n++;
+            ForwardListNode* toDelete = node->next;
+            node->next = toDelete->next;
+            delete toDelete;
+            return true;
         }
         node = node->next;
     }
     return false;
 }
 
-ForwardListNode *ForwardList::find(std::string key, size_t num)
+ForwardListNode* ForwardList::find(const std::string& key, size_t num)
 {
-    if(num == 0)
-    {
+    if (num == 0)
         return nullptr;
-    }
-    size_t n = 1;
-    ForwardListNode *node = this->head;
-    while(node != nullptr)
+
+    size_t count = 0;
+    for (ForwardListNode* node = head; node; node = node->next)
     {
-        if(node->key == key)
-        {
-            if(n == num)
-            {
-                return node;
-            }
-            n++;
-        }
-        node = node->next;
+        if (node->key == key && ++count == num)
+            return node;
     }
     return nullptr;
 }
 
-void ForwardList::writeToFile(std::string &file)
+void ForwardList::writeToFile(const std::string& file) const
 {
     std::ofstream ofs(file);
-    if(!ofs.is_open())
-    {
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
+
     ofs << toStringFromHead();
-    ofs.close();
 }
 
-void ForwardList::writeToFileBinary(std::string &file)
+void ForwardList::writeToFileBinary(const std::string& file) const
 {
-    std::ofstream ofs(file, std::ofstream::binary);
-    if(!ofs.is_open())
-    {
+    std::ofstream ofs(file, std::ios::binary);
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
-    ForwardListNode *node = this->head;
-    while(node != nullptr)
+
+    for (ForwardListNode* node = head; node; node = node->next)
     {
-        size_t stringSize = node->key.size();
-        ofs.write((char*)&stringSize, sizeof(stringSize));
-        ofs.write(node->key.c_str(), stringSize+1);// \0
-        node = node->next;
+        size_t strSize = node->key.size();
+        ofs.write(reinterpret_cast<char*>(&strSize), sizeof(strSize));
+        ofs.write(node->key.c_str(), strSize + 1);
     }
-    ofs.close();
 }

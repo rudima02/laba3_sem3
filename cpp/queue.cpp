@@ -1,146 +1,134 @@
 #include "queue.hpp"
 
-QueueNode::QueueNode(std::string key) : next(nullptr), key(key) {}
+QueueNode::QueueNode(const std::string& value)
+    : key(value), next(nullptr)
+{}
 
-Queue::Queue() : top(nullptr), bot(nullptr) {}
+
+Queue::Queue()
+    : top(nullptr), bot(nullptr)
+{}
 
 Queue::~Queue()
 {
     deleteQueue();
 }
 
-Queue::Queue(std::string &file, bool binary) : top(nullptr), bot(nullptr)
+Queue::Queue(std::string& file, bool binary)
+    : top(nullptr), bot(nullptr)
 {
-    if(binary)
-    {
-        std::ifstream ifs(file, std::ifstream::binary);
-        if(!ifs.is_open())
-        {
-            throw std::ios_base::failure("cant open file");
-        }
+    std::ifstream ifs;
+    if (binary)
+        ifs.open(file, std::ios::binary);
+    else
+        ifs.open(file);
 
-        size_t stringSize;
-        while(ifs.read((char*)&stringSize, sizeof(stringSize)).gcount() == sizeof(stringSize))
+    if (!ifs)
+        throw std::ios_base::failure("cant open file");
+
+    if (binary)
+    {
+        size_t len;
+        while (ifs.read(reinterpret_cast<char*>(&len), sizeof(len)))
         {
-            char s[stringSize+1];
-            ifs.read(s, stringSize+1);// \0
-            if(ifs.gcount() != stringSize+1)
+            std::string s(len, '\0');
+            if (!ifs.read(&s[0], len + 1))
             {
                 deleteQueue();
                 throw std::ios_base::failure("bad file");
             }
             push(s);
         }
-        if(ifs.gcount() != 0)
+
+        if (!ifs.eof())
         {
             deleteQueue();
             throw std::ios_base::failure("bad file");
         }
-        ifs.close();
     }
     else
     {
-        std::ifstream ifs(file);
-        if(!ifs.is_open())
-        {
-            throw std::ios_base::failure("cant open file");
-        }
-
-        std::string a;
-        while(ifs >> a)
-        {
-            push(a);
-        }
-        ifs.close();
+        std::string s;
+        while (ifs >> s)
+            push(s);
     }
 }
+
 
 void Queue::deleteQueue()
 {
-    QueueNode *node = this->bot;
-    while(node != nullptr)
+    while (bot)
     {
-        QueueNode *toDelete = node;
-        node = node->next;
-        delete toDelete;
+        QueueNode* tmp = bot;
+        bot = bot->next;
+        delete tmp;
     }
+    top = nullptr;
 }
 
-void Queue::push(std::string key)
+
+void Queue::push(const std::string& key)
 {
-    QueueNode *newNode = new QueueNode(key);
-    if(this->top == nullptr)
+    QueueNode* node = new QueueNode(key);
+
+    if (!top)
     {
-        this->bot = newNode;
-        this->top = newNode;
+        bot = top = node;
         return;
     }
 
-    this->top->next = newNode;
-    this->top = newNode;
+    top->next = node;
+    top = node;
 }
 
 std::string Queue::pop()
 {
-    if(this->bot == nullptr)
-    {
-        throw std::out_of_range("");
-    }
+    if (!bot)
+        throw std::out_of_range("queue is empty");
 
-    QueueNode *node = this->bot;
-    this->bot = node->next;
-    if(this->bot == nullptr)
-    {
-        this->top = nullptr;
-    }
-    std::string ret = node->key;
+    QueueNode* node = bot;
+    std::string result = node->key;
+
+    bot = node->next;
+    if (!bot)
+        top = nullptr;
+
     delete node;
-    return ret;
+    return result;
 }
+
 
 std::string Queue::toString()
 {
-    QueueNode *node = this->bot;
-    if(node == nullptr)
+    std::string result;
+    for (QueueNode* n = bot; n; n = n->next)
     {
-        return "";
+        result += n->key;
+        if (n->next)
+            result += ' ';
     }
-
-    std::string a = "";
-    while(node->next != nullptr)
-    {
-        a += node->key + " ";
-        node = node->next;
-    }
-    a += node->key;
-    return a;
+    return result;
 }
 
-void Queue::writeToFile(std::string &file)
+void Queue::writeToFile(std::string& file)
 {
     std::ofstream ofs(file);
-    if(!ofs.is_open())
-    {
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
+
     ofs << toString();
-    ofs.close();
 }
 
-void Queue::writeToFileBinary(std::string &file)
+void Queue::writeToFileBinary(std::string& file)
 {
-    std::ofstream ofs(file, std::ofstream::binary);
-    if(!ofs.is_open())
-    {
+    std::ofstream ofs(file, std::ios::binary);
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
-    QueueNode *node = this->bot;
-    while(node != nullptr)
+
+    for (QueueNode* n = bot; n; n = n->next)
     {
-        size_t stringSize = node->key.size();
-        ofs.write((char*)&stringSize, sizeof(stringSize));
-        ofs.write(node->key.c_str(), stringSize+1);// \0
-        node = node->next;
+        size_t len = n->key.size();
+        ofs.write(reinterpret_cast<char*>(&len), sizeof(len));
+        ofs.write(n->key.c_str(), len + 1);
     }
-    ofs.close();
 }

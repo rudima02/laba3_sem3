@@ -8,118 +8,116 @@ import (
 	"os"
 )
 
-type queueNode struct {
-	key  string
-	next *queueNode
+type Node struct {
+	Value string
+	Next  *Node
 }
 
 type Queue struct {
-	top *queueNode
-	bot *queueNode
+	Front *Node
+	Rear  *Node
 }
 
-func (this *Queue) Push(key string) {
-	newNode := &queueNode{key, nil}
-	if this.top == nil {
-		this.bot = newNode
-		this.top = newNode
+func (q *Queue) Enqueue(val string) {
+	node := &Node{Value: val}
+	if q.Rear == nil {
+		q.Front = node
+		q.Rear = node
 		return
-	} else {
-		this.top.next = newNode
-		this.top = newNode
 	}
+	q.Rear.Next = node
+	q.Rear = node
 }
 
-func (this *Queue) Pop() (string, error) {
-	if this.bot == nil {
-		return "", errors.New("out of range")
+func (q *Queue) Dequeue() (string, error) {
+	if q.Front == nil {
+		return "", errors.New("queue is empty")
 	}
-
-	node := this.bot
-	this.bot = node.next
-	if this.bot == nil {
-		this.top = nil
+	node := q.Front
+	q.Front = node.Next
+	if q.Front == nil {
+		q.Rear = nil
 	}
-	return node.key, nil
+	return node.Value, nil
 }
 
-func (this *Queue) Print() string {
-	node := this.bot
-	if node == nil {
-		return ""
+func (q *Queue) Print() string {
+	curr := q.Front
+	result := ""
+	for curr != nil {
+		result += curr.Value
+		if curr.Next != nil {
+			result += " "
+		}
+		curr = curr.Next
 	}
-
-	a := ""
-	for node != nil {
-		a += node.key + " "
-		node = node.next
-	}
-	return a
+	return result
 }
 
-func ReadQueueFromFile(fileStr string) (*Queue, error) {
-	file, err := os.Open(fileStr)
+func ReadQueueFromFile(path string) (*Queue, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close()
+
+	q := &Queue{}
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
-	q := &Queue{}
 	for scanner.Scan() {
-		q.Push(scanner.Text())
+		q.Enqueue(scanner.Text())
 	}
-	file.Close()
 	return q, nil
 }
 
-func ReadQueueFromFileBinary(fileStr string) (*Queue, error) {
-	file, err := os.Open(fileStr)
+func ReadQueueFromFileBinary(path string) (*Queue, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	q := &Queue{nil, nil}
-	var stringSize int32
+	defer file.Close()
+
+	q := &Queue{}
+	var strSize int32
 	for {
-		err := binary.Read(file, binary.LittleEndian, &stringSize)
-		if err == io.EOF {
-			break
-		} else if err != nil {
+		if err := binary.Read(file, binary.LittleEndian, &strSize); err != nil {
+			if err == io.EOF {
+				break
+			}
 			return nil, err
 		}
-		buf := make([]byte, stringSize)
+		buf := make([]byte, strSize)
 		n, err := file.Read(buf)
-		if n != int(stringSize) || err != nil {
+		if n != int(strSize) || err != nil {
 			return nil, err
 		}
-		q.Push(string(buf))
+		q.Enqueue(string(buf))
 	}
-	file.Close()
 	return q, nil
 }
 
-func (this *Queue) WriteToFile(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (q *Queue) WriteToFile(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
+	defer file.Close()
+
 	writer := bufio.NewWriter(file)
-	writer.WriteString(this.Print())
-	writer.Flush()
-	file.Close()
-	return nil
+	writer.WriteString(q.Print())
+	return writer.Flush()
 }
 
-func (this *Queue) WriteToFileBinary(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (q *Queue) WriteToFileBinary(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	node := this.bot
-	for node != nil {
-		binary.Write(file, binary.LittleEndian, int32(len(node.key)))
-		file.Write([]byte(node.key))
-		node = node.next
+	defer file.Close()
+
+	for curr := q.Front; curr != nil; curr = curr.Next {
+		binary.Write(file, binary.LittleEndian, int32(len(curr.Value)))
+		file.Write([]byte(curr.Value))
 	}
-	file.Close()
 	return nil
 }

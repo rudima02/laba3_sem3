@@ -1,181 +1,158 @@
 #include "array.hpp"
 
-Array::Array() : size(0), memorySize(0), memory(nullptr) {}
+Array::Array()
+    : size(0), memorySize(0), memory(nullptr)
+{
+}
 
 Array::~Array()
 {
-    delete[] this->memory;
+    delete[] memory;
 }
 
-Array::Array(std::string &file, bool binary) : size(0), memorySize(0), memory(nullptr)
+Array::Array(std::string& file, bool binary)
+    : Array()   // делегирование конструктору по умолчанию
 {
-    if(binary)
+    if (binary)
     {
-        std::ifstream ifs(file, std::ifstream::binary);
-        if(!ifs.is_open())
-        {
+        std::ifstream ifs(file, std::ios::binary);
+        if (!ifs)
             throw std::ios_base::failure("cant open file");
-        }
-        
-        size_t stringSize;
-        while(ifs.read((char*)&stringSize, sizeof(stringSize)).gcount() == sizeof(stringSize))
+
+        size_t strSize;
+        while (ifs.read(reinterpret_cast<char*>(&strSize), sizeof(strSize)))
         {
-            char s[stringSize+1];
-            ifs.read(s, stringSize+1);// \0
-            if(ifs.gcount() != stringSize+1)
+            char* buffer = new char[strSize + 1];
+
+            if (!ifs.read(buffer, strSize + 1))
             {
-                delete[] this->memory;
+                delete[] buffer;
                 throw std::ios_base::failure("bad file");
             }
-            add(s);
-        }
-        if(ifs.gcount() != 0)
-        {
-            delete[] this->memory;
-            throw std::ios_base::failure("bad file");
+
+            add(std::string(buffer));
+            delete[] buffer;
         }
 
-        ifs.close();
+        if (!ifs.eof())
+            throw std::ios_base::failure("bad file");
     }
     else
     {
         std::ifstream ifs(file);
-        if(!ifs.is_open())
-        {
+        if (!ifs)
             throw std::ios_base::failure("cant open file");
-        }
 
-        std::string a;
-        while(ifs >> a)
+        std::string value;
+        while (ifs >> value)
         {
-            add(a);
+            add(value);
         }
-        ifs.close();
     }
 }
 
 void Array::resize()
 {
-    std::string *oldMemory = this->memory;
-    this->memorySize = size * 2 + static_cast<size_t>(size == 0);
-    this->memory = new std::string[this->memorySize];
-    for(size_t i = 0; i < this->size; i++)
-    {
-        this->memory[i] = oldMemory[i];
-    }
-    delete[] oldMemory;
+    memorySize = size * 2 + (size == 0);
+    std::string* newMemory = new std::string[memorySize];
+
+    for (size_t i = 0; i < size; ++i)
+        newMemory[i] = memory[i];
+
+    delete[] memory;
+    memory = newMemory;
 }
 
-bool Array::add(std::string key)
+bool Array::add(const std::string& key)
 {
-    if(this->memorySize < this->size + 1)
-    {
+    if (size + 1 > memorySize)
         resize();
-    }
-    this->memory[size] = key;
-    this->size++;
+
+    memory[size++] = key;
     return true;
 }
 
-bool Array::add(std::string key, size_t index)
+bool Array::add(const std::string& key, size_t index)
 {
-    if(index > size)
-    {
+    if (index > size)
         return false;
-    }
 
-    if(memorySize < size + 1)
-    {
+    if (size + 1 > memorySize)
         resize();
-    }
-    for(size_t i = size; i > index; i--)
-    {
-        this->memory[i] = this->memory[i-1];
-    }
-    this->memory[index] = key;
-    
-    this->size++;
+
+    for (size_t i = size; i > index; --i)
+        memory[i] = memory[i - 1];
+
+    memory[index] = key;
+    ++size;
     return true;
 }
 
 std::string Array::get(size_t index)
 {
-    if(index >= size)
-    {
-        throw std::out_of_range("");
-    }
+    if (index >= size)
+        throw std::out_of_range("index out of range");
+
     return memory[index];
 }
 
 bool Array::remove(size_t index)
 {
-    if(index >= size)
-    {
+    if (index >= size)
         return false;
-    }
-    
-    for(size_t i = index; i < size-1; i++)
-    {
-        this->memory[i] = this->memory[i+1];
-    }
-    this->size--;
+
+    for (size_t i = index; i + 1 < size; ++i)
+        memory[i] = memory[i + 1];
+
+    --size;
     return true;
 }
 
-bool Array::change(size_t index, std::string key)
+bool Array::change(size_t index, const std::string& key)
 {
-    if(index >= size)
-    {
+    if (index >= size)
         return false;
-    }
+
     memory[index] = key;
     return true;
 }
 
 size_t Array::getSize()
 {
-    return this->size;
+    return size;
 }
 
 std::string Array::toString()
 {
-    std::string a = "";
-    if(this->size == 0)
-    {
-        return a;
-    }
+    if (size == 0)
+        return "";
 
-    for(size_t i = 0; i < size-1; i++)
-    {
-        a += this->memory[i] + ' ';
-    }
-    a += this->memory[size-1];
-    return a;
+    std::string result = memory[0];
+    for (size_t i = 1; i < size; ++i)
+        result += " " + memory[i];
+
+    return result;
 }
 
-void Array::writeToFile(std::string &file)
+void Array::writeToFile(std::string& file)
 {
     std::ofstream ofs(file);
-    if(!ofs.is_open())
-    {
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
+
     ofs << toString();
-    ofs.close();
 }
 
-void Array::writeToFileBinary(std::string &file)
+void Array::writeToFileBinary(std::string& file)
 {
-    std::ofstream ofs(file, std::ofstream::binary);
-    if(!ofs.is_open())
-    {
+    std::ofstream ofs(file, std::ios::binary);
+    if (!ofs)
         throw std::ios_base::failure("cant open file");
-    }
-    for(size_t i = 0; i < this->size; i++)
+
+    for (size_t i = 0; i < size; ++i)
     {
-        size_t stringSize = this->memory[i].size();
-        ofs.write((char*)&stringSize, sizeof(this->size));
-        ofs.write(this->memory[i].c_str(), stringSize+1);// \0
+        size_t strSize = memory[i].size();
+        ofs.write(reinterpret_cast<char*>(&strSize), sizeof(strSize));
+        ofs.write(memory[i].c_str(), strSize + 1);
     }
-    ofs.close();
 }

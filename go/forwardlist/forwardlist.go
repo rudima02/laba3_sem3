@@ -16,241 +16,253 @@ type ForwardList struct {
 	Head *ForwardListNode
 }
 
-func (this *ForwardList) Insert(key string, index int) {
+func (fl *ForwardList) AddHead(key string) {
+	fl.Head = &ForwardListNode{
+		Key:  key,
+		Next: fl.Head,
+	}
+}
+
+func (fl *ForwardList) AddTail(key string) {
+	newNode := &ForwardListNode{Key: key}
+
+	if fl.Head == nil {
+		fl.Head = newNode
+		return
+	}
+
+	cur := fl.Head
+	for cur.Next != nil {
+		cur = cur.Next
+	}
+	cur.Next = newNode
+}
+
+func (fl *ForwardList) Insert(key string, index int) {
+	if index <= 0 {
+		fl.AddHead(key)
+		return
+	}
+
+	prev := fl.Head
+	for i := 1; i < index && prev != nil; i++ {
+		prev = prev.Next
+	}
+	if prev == nil {
+		return
+	}
+
+	prev.Next = &ForwardListNode{
+		Key:  key,
+		Next: prev.Next,
+	}
+}
+
+func (fl *ForwardList) RemoveHead() bool {
+	if fl.Head == nil {
+		return false
+	}
+	fl.Head = fl.Head.Next
+	return true
+}
+
+func (fl *ForwardList) RemoveTail() bool {
+	if fl.Head == nil {
+		return false
+	}
+	if fl.Head.Next == nil {
+		return fl.RemoveHead()
+	}
+
+	cur := fl.Head
+	for cur.Next.Next != nil {
+		cur = cur.Next
+	}
+	cur.Next = nil
+	return true
+}
+
+func (fl *ForwardList) Remove(index int) bool {
+	if index < 0 || fl.Head == nil {
+		return false
+	}
 	if index == 0 {
-		this.AddHead(key)
-		return
+		return fl.RemoveHead()
 	}
 
-	node := this.Head
-	for i := 0; i < index-1; i++ {
-		if node == nil {
-			break
-		}
-		node = node.Next
+	prev := fl.Head
+	for i := 1; i < index && prev.Next != nil; i++ {
+		prev = prev.Next
 	}
-	if node == nil {
-		return
-	}
-	newNode := &ForwardListNode{key, nil}
-	newNode.Next = node.Next
-	node.Next = newNode
-}
-
-func (this *ForwardList) Remove(index int) bool {
-	if index == 0 {
-		return this.RemoveHead()
-	}
-
-	node := this.Head
-	for i := 0; i < index-1; i++ {
-		if node == nil {
-			break
-		}
-		node = node.Next
-	}
-	if node == nil || node.Next == nil {
+	if prev.Next == nil {
 		return false
 	}
-	node.Next = node.Next.Next
+
+	prev.Next = prev.Next.Next
 	return true
 }
 
-func (this *ForwardList) AddTail(key string) {
-	if this.Head == nil {
-		this.Head = &ForwardListNode{key, nil}
-		return
-	}
-	node := this.Head
-	for node.Next != nil {
-		node = node.Next
-	}
-	node.Next = &ForwardListNode{key, nil}
-}
-
-func (this *ForwardList) AddHead(key string) {
-	if this.Head == nil {
-		this.Head = &ForwardListNode{key, nil}
-		return
-	}
-	node := &ForwardListNode{key, nil}
-	node.Next = this.Head
-	this.Head = node
-}
-
-func (this *ForwardList) RemoveTail() bool {
-	if this.Head == nil {
-		return false
+func (fl *ForwardList) Find(key string, num int) *ForwardListNode {
+	if num < 1 {
+		return nil
 	}
 
-	node := this.Head
-	if node.Next == nil {
-		return this.RemoveHead()
-	}
-	for node.Next.Next != nil {
-		node = node.Next
-	}
-	node.Next = nil
-	return true
-}
-
-func (this *ForwardList) RemoveHead() bool {
-	if this.Head == nil {
-		return false
-	}
-
-	this.Head = this.Head.Next
-	return true
-}
-
-func (this *ForwardList) PrintFromHead() string {
-	node := this.Head
-	if node == nil {
-		return ""
-	}
-	a := ""
-	for node.Next != nil {
-		a += node.Key + " "
-		node = node.Next
-	}
-	a += node.Key
-	return a
-}
-
-func printFromTailRec(s *string, node *ForwardListNode) {
-	if node == nil {
-		return
-	}
-	printFromTailRec(s, node.Next)
-	*s += node.Key + " "
-}
-
-func (this *ForwardList) PrintFromTail() string {
-	s := ""
-	printFromTailRec(&s, this.Head)
-	return s
-}
-
-func (this *ForwardList) RemoveKey(key string, num int) bool {
-	if num < 1 || this.Head == nil {
-		return false
-	}
-	n := 1
-	node := this.Head
-	if node.Key == key {
-		if num == n {
-			return this.RemoveHead()
+	count := 0
+	for node := fl.Head; node != nil; node = node.Next {
+		if node.Key == key {
+			count++
+			if count == num {
+				return node
+			}
 		}
-		n += 1
 	}
-	for node.Next != nil {
-		if node.Next.Key == key {
-			if n == num {
-				node.Next = node.Next.Next
+	return nil
+}
+
+func (fl *ForwardList) RemoveKey(key string, num int) bool {
+	if num < 1 || fl.Head == nil {
+		return false
+	}
+
+	if fl.Head.Key == key {
+		if num == 1 {
+			return fl.RemoveHead()
+		}
+		num--
+	}
+
+	prev := fl.Head
+	for prev.Next != nil {
+		if prev.Next.Key == key {
+			num--
+			if num == 0 {
+				prev.Next = prev.Next.Next
 				return true
 			}
-			n++
 		}
-		node = node.Next
+		prev = prev.Next
 	}
 	return false
 }
 
-func (this *ForwardList) Find(key string, num int) *ForwardListNode {
-	if num < 1 {
-		return nil
+func (fl *ForwardList) PrintFromHead() string {
+	if fl.Head == nil {
+		return ""
 	}
-	n := 1
-	node := this.Head
-	for node != nil {
-		if node.Key == key {
-			if n == num {
-				return node
-			}
-			n++
-		}
-		node = node.Next
+
+	res := fl.Head.Key
+	for n := fl.Head.Next; n != nil; n = n.Next {
+		res += " " + n.Key
 	}
-	return nil
+	return res
 }
 
-func ReadForwardListFromFile(fileStr string) (*ForwardList, error) {
-	file, err := os.Open(fileStr)
+func printFromTail(node *ForwardListNode, out *string) {
+	if node == nil {
+		return
+	}
+	printFromTail(node.Next, out)
+	*out += node.Key + " "
+}
+
+func (fl *ForwardList) PrintFromTail() string {
+	result := ""
+	printFromTail(fl.Head, &result)
+	return result
+}
+
+func ReadForwardListFromFile(path string) (*ForwardList, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close()
+
+	fl := &ForwardList{}
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
-	fl := &ForwardList{}
+
 	var tail *ForwardListNode
 	for scanner.Scan() {
+		node := &ForwardListNode{Key: scanner.Text()}
 		if fl.Head == nil {
-			fl.AddHead(scanner.Text())
-			tail = fl.Head
+			fl.Head = node
+			tail = node
 		} else {
-			tail.Next = &ForwardListNode{scanner.Text(), nil}
-			tail = tail.Next
+			tail.Next = node
+			tail = node
 		}
 	}
-	file.Close()
+
 	return fl, nil
 }
 
-func ReadForwardListFromFileBinary(fileStr string) (*ForwardList, error) {
-	file, err := os.Open(fileStr)
+func ReadForwardListFromFileBinary(path string) (*ForwardList, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	fl := &ForwardList{nil}
-	var stringSize int32
-	var tail *ForwardListNode = nil
+	defer file.Close()
+
+	fl := &ForwardList{}
+	var tail *ForwardListNode
+
 	for {
-		err := binary.Read(file, binary.LittleEndian, &stringSize)
-		if err == io.EOF {
-			break
-		} else if err != nil {
+		var size int32
+		if err := binary.Read(file, binary.LittleEndian, &size); err != nil {
+			if err == io.EOF {
+				break
+			}
 			return nil, err
 		}
-		buf := make([]byte, stringSize)
-		n, err := file.Read(buf)
-		if n != int(stringSize) || err != nil {
+
+		buf := make([]byte, size)
+		if _, err := io.ReadFull(file, buf); err != nil {
 			return nil, err
 		}
+
+		node := &ForwardListNode{Key: string(buf)}
 		if fl.Head == nil {
-			fl.AddHead(string(buf))
-			tail = fl.Head
+			fl.Head = node
+			tail = node
 		} else {
-			tail.Next = &ForwardListNode{string(buf), nil}
-			tail = tail.Next
+			tail.Next = node
+			tail = node
 		}
 	}
-	file.Close()
+
 	return fl, nil
 }
 
-func (this *ForwardList) WriteToFile(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (fl *ForwardList) WriteToFile(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
+	defer file.Close()
+
 	writer := bufio.NewWriter(file)
-	writer.WriteString(this.PrintFromHead())
-	writer.Flush()
-	file.Close()
-	return nil
+	_, err = writer.WriteString(fl.PrintFromHead())
+	if err != nil {
+		return err
+	}
+	return writer.Flush()
 }
 
-func (this *ForwardList) WriteToFileBinary(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (fl *ForwardList) WriteToFileBinary(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	node := this.Head
-	for node != nil {
-		binary.Write(file, binary.LittleEndian, int32(len(node.Key)))
-		file.Write([]byte(node.Key))
-		node = node.Next
+	defer file.Close()
+
+	for node := fl.Head; node != nil; node = node.Next {
+		if err := binary.Write(file, binary.LittleEndian, int32(len(node.Key))); err != nil {
+			return err
+		}
+		if _, err := file.Write([]byte(node.Key)); err != nil {
+			return err
+		}
 	}
-	file.Close()
 	return nil
 }

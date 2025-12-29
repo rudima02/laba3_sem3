@@ -10,239 +10,255 @@ import (
 	"strings"
 )
 
-const max_load float32 = 0.75
+const loadFactor = 0.75
 
-type entry struct {
-	key     int
-	value   int
-	deleted bool
+type hashEntry struct {
+	Key     int
+	Value   int
+	Deleted bool
 }
 
 type HashTableDouble struct {
-	size     int
-	capacity int
-	table    []*entry
+	Capacity int
+	Size     int
+	Table    []*hashEntry
 }
 
-func NewHashTable(capacity int) *HashTableDouble {
-	if capacity <= 1 {
-		capacity = 3
+func NewHashTable(cap int) *HashTableDouble {
+	if cap <= 1 {
+		cap = 3
 	}
-	return &HashTableDouble{0, capacity, make([]*entry, capacity)}
+	return &HashTableDouble{
+		Capacity: cap,
+		Size:     0,
+		Table:    make([]*hashEntry, cap),
+	}
 }
 
-func (this *HashTableDouble) rehash() {
-	oldTable := this.table
-	oldCapacity := this.capacity
-	this.size = 0
 
-	//find new prime capacity
-	this.capacity = this.capacity * 2
-	if this.capacity%2 == 0 {
-		this.capacity++
+func (ht *HashTableDouble) hashPrimary(key int) int {
+	f := float32(key) * 0.6180339887
+	if f < 0 {
+		f = -f
 	}
-	for {
-		isPrime := true
-		for i := 3; i*i <= this.capacity; i += 2 {
-			if this.capacity%i == 0 {
-				isPrime = false
-				break
-			}
+	return int((f - float32(int(f))) * float32(ht.Capacity))
+}
+
+func (ht *HashTableDouble) hashSecondary(key int) int {
+	return (key % (ht.Capacity - 1)) + 1
+}
+
+func (ht *HashTableDouble) rehash() {
+	old := ht.Table
+	oldCap := ht.Capacity
+
+	ht.Capacity = ht.Capacity*2 + 1
+	for !isPrime(ht.Capacity) {
+		ht.Capacity += 2
+	}
+
+	ht.Table = make([]*hashEntry, ht.Capacity)
+	ht.Size = 0
+
+	for _, e := range old {
+		if e != nil && !e.Deleted {
+			ht.Insert(e.Key, e.Value)
 		}
-
-		if isPrime {
-			break
-		}
-		this.capacity += 2
-	}
-
-	this.table = make([]*entry, this.capacity)
-	for i := 0; i < oldCapacity; i++ {
-		if oldTable[i] != nil && !oldTable[i].deleted {
-			this.Insert(oldTable[i].key, oldTable[i].value)
-		}
 	}
 }
 
-func (this *HashTableDouble) hash1(key int) int {
-	x := float32(key) * 0.6180339887
-	if x < 0 {
-		x = -x
+func isPrime(n int) bool {
+	if n < 2 {
+		return false
 	}
-	xx := x - float32(int(x))
-	return int(xx * float32(this.capacity))
-}
-
-func (this *HashTableDouble) hash2(key int) int {
-	return (key % (this.capacity - 1)) + 1
-}
-
-func (this *HashTableDouble) Contains(key int) bool {
-	h1 := this.hash1(key)
-	h2 := this.hash2(key)
-
-	for i := 0; i < this.capacity; i++ {
-		h := (h1 + i*h2) % this.capacity
-		if this.table[h] == nil {
+	for i := 3; i*i <= n; i += 2 {
+		if n%i == 0 {
 			return false
 		}
-		if this.table[h].key == key {
-			return !this.table[h].deleted
-		}
 	}
-	return false
+	return true
 }
 
-func (this *HashTableDouble) Insert(key int, value int) {
-	if (float32(this.size) / float32(this.capacity)) > max_load {
-		this.rehash()
+func (ht *HashTableDouble) Insert(key, value int) {
+	if float32(ht.Size)/float32(ht.Capacity) > loadFactor {
+		ht.rehash()
 	}
-	h1 := this.hash1(key)
-	h2 := this.hash2(key)
 
-	for i := 0; i < this.capacity; i++ {
-		h := (h1 + i*h2) % this.capacity
-		if this.table[h] == nil {
-			this.table[h] = &entry{key, value, false}
-			this.size++
+	h1 := ht.hashPrimary(key)
+	h2 := ht.hashSecondary(key)
+
+	for i := 0; i < ht.Capacity; i++ {
+		idx := (h1 + i*h2) % ht.Capacity
+		slot := ht.Table[idx]
+
+		if slot == nil || slot.Deleted {
+			ht.Table[idx] = &hashEntry{Key: key, Value: value, Deleted: false}
+			ht.Size++
 			return
-		} else if this.table[h].key == key {
-			this.table[h].deleted = false
-			this.table[h].value = value
+		}
+
+		if slot.Key == key {
+			slot.Value = value
+			slot.Deleted = false
 			return
 		}
 	}
-	this.rehash()
-	this.Insert(key, value)
+
+	ht.rehash()
+	ht.Insert(key, value)
 }
 
-func (this *HashTableDouble) Remove(key int) bool {
-	h1 := this.hash1(key)
-	h2 := this.hash2(key)
+func (ht *HashTableDouble) Remove(key int) bool {
+	h1 := ht.hashPrimary(key)
+	h2 := ht.hashSecondary(key)
 
-	for i := 0; i < this.capacity; i++ {
-		h := (h1 + i*h2) % this.capacity
-		if this.table[h] == nil {
+	for i := 0; i < ht.Capacity; i++ {
+		idx := (h1 + i*h2) % ht.Capacity
+		slot := ht.Table[idx]
+
+		if slot == nil {
 			return false
-		} else if this.table[h].key == key {
-			if this.table[h].deleted {
-				return false
-			}
-			this.table[h].deleted = true
+		}
+		if slot.Key == key && !slot.Deleted {
+			slot.Deleted = true
 			return true
 		}
 	}
 	return false
 }
 
-func (this *HashTableDouble) Get(key int) (int, error) {
-	h1 := this.hash1(key)
-	h2 := this.hash2(key)
+func (ht *HashTableDouble) Contains(key int) bool {
+	h1 := ht.hashPrimary(key)
+	h2 := ht.hashSecondary(key)
 
-	for i := 0; i < this.capacity; i++ {
-		h := (h1 + i*h2) % this.capacity
-		if this.table[h] == nil {
-			return 0, errors.New("out of range")
-		} else if this.table[h].key == key {
-			if this.table[h].deleted {
+	for i := 0; i < ht.Capacity; i++ {
+		idx := (h1 + i*h2) % ht.Capacity
+		slot := ht.Table[idx]
+
+		if slot == nil {
+			return false
+		}
+		if slot.Key == key {
+			return !slot.Deleted
+		}
+	}
+	return false
+}
+
+func (ht *HashTableDouble) Get(key int) (int, error) {
+	h1 := ht.hashPrimary(key)
+	h2 := ht.hashSecondary(key)
+
+	for i := 0; i < ht.Capacity; i++ {
+		idx := (h1 + i*h2) % ht.Capacity
+		slot := ht.Table[idx]
+
+		if slot == nil {
+			return 0, errors.New("not found")
+		}
+		if slot.Key == key {
+			if slot.Deleted {
 				return 0, errors.New("deleted")
-			} else {
-				return this.table[h].value, nil
 			}
+			return slot.Value, nil
 		}
 	}
-	return 0, errors.New("out of range")
+	return 0, errors.New("not found")
 }
 
-func (this *HashTableDouble) ToString() string {
-	result := ""
-	for i := 0; i < this.capacity; i++ {
-		if this.table[i] != nil && !this.table[i].deleted {
-			result += strconv.Itoa(this.table[i].key) + " : " + strconv.Itoa(this.table[i].value) + "\n"
+func (ht *HashTableDouble) ToString() string {
+	var sb strings.Builder
+	for _, slot := range ht.Table {
+		if slot != nil && !slot.Deleted {
+			sb.WriteString(strconv.Itoa(slot.Key))
+			sb.WriteString(" : ")
+			sb.WriteString(strconv.Itoa(slot.Value))
+			sb.WriteString("\n")
 		}
 	}
-	return result
+	return sb.String()
 }
 
-func (this *HashTableDouble) WriteToFile(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (ht *HashTableDouble) WriteToFile(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
+	defer file.Close()
+
 	writer := bufio.NewWriter(file)
-	for i := 0; i < this.capacity; i++ {
-		if this.table[i] != nil && !this.table[i].deleted {
-			writer.WriteString(strconv.Itoa(this.table[i].key) + ":" + strconv.Itoa(this.table[i].value) + " ")
+	for _, slot := range ht.Table {
+		if slot != nil && !slot.Deleted {
+			writer.WriteString(strconv.Itoa(slot.Key) + ":" + strconv.Itoa(slot.Value) + " ")
 		}
 	}
-	writer.Flush()
-	file.Close()
-	return nil
+	return writer.Flush()
 }
 
-func (this *HashTableDouble) WriteToFileBinary(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (ht *HashTableDouble) WriteToFileBinary(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	for i := 0; i < this.capacity; i++ {
-		if this.table[i] != nil && !this.table[i].deleted {
-			binary.Write(file, binary.LittleEndian, int32(this.table[i].key))
-			binary.Write(file, binary.LittleEndian, int32(this.table[i].value))
+	defer file.Close()
+
+	for _, slot := range ht.Table {
+		if slot != nil && !slot.Deleted {
+			binary.Write(file, binary.LittleEndian, int32(slot.Key))
+			binary.Write(file, binary.LittleEndian, int32(slot.Value))
 		}
 	}
-	file.Close()
 	return nil
 }
 
-func ReadHashTableFromFile(fileStr string) (*HashTableDouble, error) {
-	file, err := os.Open(fileStr)
+func ReadHashTableFromFile(path string) (*HashTableDouble, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close()
+
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
 	ht := NewHashTable(3)
+
 	for scanner.Scan() {
-		s := strings.Split(scanner.Text(), ":")
-		if len(s) != 2 {
+		parts := strings.Split(scanner.Text(), ":")
+		if len(parts) != 2 {
 			return nil, errors.New("bad file")
 		}
-		key, err := strconv.Atoi(s[0])
-		if err != nil {
-			return nil, err
-		}
-		val, err := strconv.Atoi(s[1])
-		if err != nil {
-			return nil, err
+		key, err1 := strconv.Atoi(parts[0])
+		val, err2 := strconv.Atoi(parts[1])
+		if err1 != nil || err2 != nil {
+			return nil, errors.New("bad file")
 		}
 		ht.Insert(key, val)
 	}
-	file.Close()
 	return ht, nil
 }
 
-func ReadHashTableFromFileBinary(fileStr string) (*HashTableDouble, error) {
-	file, err := os.Open(fileStr)
+func ReadHashTableFromFileBinary(path string) (*HashTableDouble, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close()
+
 	ht := NewHashTable(3)
-	var key int32
-	var val int32
 	for {
-		err := binary.Read(file, binary.LittleEndian, &key)
-		if err == io.EOF {
-			break
-		} else if err != nil {
+		var key int32
+		var val int32
+
+		if err := binary.Read(file, binary.LittleEndian, &key); err != nil {
+			if err == io.EOF {
+				break
+			}
 			return nil, err
 		}
-		err = binary.Read(file, binary.LittleEndian, &val)
-		if err != nil {
+		if err := binary.Read(file, binary.LittleEndian, &val); err != nil {
 			return nil, err
 		}
 		ht.Insert(int(key), int(val))
 	}
-	file.Close()
 	return ht, nil
 }

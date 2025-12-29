@@ -57,7 +57,6 @@ func TestToString(t *testing.T) {
 func TestIO(t *testing.T) {
 	textTestFile := ".texttestfile"
 	binTestFile := ".bintestfile"
-	//empty
 	s := &Stack{nil}
 	require.Nil(t, s.WriteToFile(textTestFile))
 	require.Nil(t, s.WriteToFileBinary(binTestFile))
@@ -68,7 +67,6 @@ func TestIO(t *testing.T) {
 	require.Nil(t, err)
 	require.Equal(t, "", s.Print())
 
-	//not empty
 	s.Push("123")
 	s.Push("456")
 	require.Nil(t, s.WriteToFile(textTestFile))
@@ -81,7 +79,6 @@ func TestIO(t *testing.T) {
 	require.Equal(t, textStack.Print(), binStack.Print())
 	require.Equal(t, textStack.Print(), s.Print())
 
-	//wrong file paths
 	badPath := "/.txt...."
 	assert.Error(t, s.WriteToFile(badPath))
 	assert.Error(t, s.WriteToFileBinary(badPath))

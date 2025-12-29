@@ -19,7 +19,6 @@ static void HashTableAdd(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(HashTableAdd);
 
 static void HashTableRemove(benchmark::State& state)
@@ -40,7 +39,6 @@ static void HashTableRemove(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(HashTableRemove);
 
 static void HashTableSearch(benchmark::State& state)
@@ -61,7 +59,6 @@ static void HashTableSearch(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(HashTableSearch);
 
 BENCHMARK_MAIN();

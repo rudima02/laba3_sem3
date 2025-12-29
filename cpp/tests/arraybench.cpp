@@ -17,7 +17,6 @@ static void ArrayAddStart(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(ArrayAddStart);
 
 static void ArrayAddEnd(benchmark::State& state)
@@ -34,17 +33,16 @@ static void ArrayAddEnd(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(ArrayAddEnd);
 
 static void ArrayAddRandom(benchmark::State& state)
 {
-    std::random_device rd; // Obtain a random seed from the OS
-    std::mt19937 gen(rd()); // Standard Mersenne Twister engine seeded with rd()
+    std::random_device rd; 
+    std::mt19937 gen(rd());
     std::vector<int> indexes(10000);
     for(int i = 0; i < arraySize; i++)
     {
-        std::uniform_int_distribution<> distrib(0, i); // Distribution for integers between 1 and 100
+        std::uniform_int_distribution<> distrib(0, i); 
         indexes[i] = distrib(gen);
     }
     for (auto _ : state)
@@ -79,7 +77,6 @@ static void ArrayRemoveStart(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(ArrayRemoveStart);
 
 static void ArrayRemoveEnd(benchmark::State& state)
@@ -100,17 +97,16 @@ static void ArrayRemoveEnd(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(ArrayRemoveEnd);
 
 static void ArrayRemoveRandom(benchmark::State& state)
 {
-    std::random_device rd; // Obtain a random seed from the OS
-    std::mt19937 gen(rd()); // Standard Mersenne Twister engine seeded with rd()
+    std::random_device rd; 
+    std::mt19937 gen(rd());
     std::vector<int> indexes(10000);
     for(int i = 0; i < arraySize; i++)
     {
-        std::uniform_int_distribution<> distrib(0, arraySize-i-1); // Distribution for integers between 1 and 100
+        std::uniform_int_distribution<> distrib(0, arraySize-i-1);
         indexes[i] = distrib(gen);
     }
     for (auto _ : state)

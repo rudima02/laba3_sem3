@@ -19,7 +19,6 @@ static void QueueAdd(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(QueueAdd);
 
 static void QueueRemove(benchmark::State& state)
@@ -40,7 +39,6 @@ static void QueueRemove(benchmark::State& state)
         state.PauseTiming();
     }
 }
-// Register the function as a benchmark
 BENCHMARK(QueueRemove);
 
 BENCHMARK_MAIN();

@@ -7,33 +7,26 @@ class Array
 {
 private:
     size_t size;
-
     size_t memorySize;
-    
-    std::string *memory;
+    std::string* memory;
 
     void resize();
 
 public:
     Array();
-    Array(std::string &file, bool binary);
+    Array(const std::string& file, bool binary);
     ~Array();
 
-    bool add(std::string key);
+    bool add(const std::string& key);
+    bool add(const std::string& key, size_t index);
 
-    bool add(std::string key, size_t index);
-
-    std::string get(size_t index);
-
+    std::string get(size_t index) const;
     bool remove(size_t index);
+    bool change(size_t index, const std::string& key);
 
-    bool change(size_t index, std::string key);
+    size_t getSize() const;
+    std::string toString() const;
 
-    size_t getSize();
-
-    std::string toString();
-
-    void writeToFile(std::string &file);
-
-    void writeToFileBinary(std::string &file);
+    void writeToFile(const std::string& file) const;
+    void writeToFileBinary(const std::string& file) const;
 };

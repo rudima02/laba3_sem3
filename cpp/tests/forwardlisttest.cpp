@@ -30,16 +30,16 @@ BOOST_AUTO_TEST_CASE(Remove_Test)
     fl.addTail("2");
     fl.addTail("3");
     fl.addTail("4");
-    BOOST_CHECK_EQUAL(fl.removeHead(), true);//1
-    BOOST_CHECK_EQUAL(fl.removeTail(), true);//4
+    BOOST_CHECK_EQUAL(fl.removeHead(), true);
+    BOOST_CHECK_EQUAL(fl.removeTail(), true);
     BOOST_CHECK_EQUAL(fl.remove(2), false);
     BOOST_CHECK_EQUAL(fl.remove(4), false);
-    BOOST_CHECK_EQUAL(fl.remove(1), true); //3
-    BOOST_CHECK_EQUAL(fl.removeKey("2", 1), true); //
+    BOOST_CHECK_EQUAL(fl.remove(1), true); 
+    BOOST_CHECK_EQUAL(fl.removeKey("2", 1), true);
     BOOST_CHECK(fl.head == nullptr);
 
     fl.addTail("1");
-    BOOST_CHECK_EQUAL(fl.remove(0), true);//1
+    BOOST_CHECK_EQUAL(fl.remove(0), true);
     BOOST_CHECK_EQUAL(fl.remove(1), false);
     BOOST_CHECK_EQUAL(fl.removeTail(), false);
     BOOST_CHECK_EQUAL(fl.removeHead(), false);
@@ -83,7 +83,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
 {
     string textTestFile = ".texttestfile";
     string binTestFile = ".bintestfile";
-    //empty
     ForwardList fl;
     fl.writeToFile(textTestFile);
     fl.writeToFileBinary(binTestFile);
@@ -92,7 +91,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     fl = ForwardList(binTestFile, true);
     BOOST_CHECK_EQUAL(fl.head, nullptr);
     
-    //not empty
     fl.addTail("123");
     fl.addTail("456");
     fl.writeToFile(textTestFile);
@@ -103,7 +101,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     BOOST_CHECK(textFL.toStringFromHead() == binFL.toStringFromHead());
     BOOST_CHECK(fl.toStringFromHead() == textFL.toStringFromHead());
 
-    //wrong file paths
     string badPath = "/.txt....";
     BOOST_CHECK_THROW(fl.writeToFile(badPath), std::ios_base::failure);
     BOOST_CHECK_THROW(fl.writeToFileBinary(badPath), std::ios_base::failure);

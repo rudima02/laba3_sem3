@@ -8,122 +8,120 @@ import (
 	"os"
 )
 
-type stackNode struct {
-	key  string
-	prev *stackNode
+type Node struct {
+	Value string
+	Prev  *Node
 }
 
 type Stack struct {
-	top *stackNode
+	Top *Node
 }
 
-func (this *Stack) Push(key string) {
-	if this.top == nil {
-		this.top = &stackNode{key, nil}
-	} else {
-		node := stackNode{key, this.top}
-		this.top = &node
-	}
+func (s *Stack) Push(val string) {
+	node := &Node{Value: val, Prev: s.Top}
+	s.Top = node
 }
 
-func (this *Stack) Pop() (string, error) {
-	if this.top == nil {
-		return "", errors.New("out of range")
+func (s *Stack) Pop() (string, error) {
+	if s.Top == nil {
+		return "", errors.New("stack is empty")
 	}
-	ret := this.top.key
-	this.top = this.top.prev
-	return ret, nil
+	node := s.Top
+	s.Top = node.Prev
+	return node.Value, nil
 }
 
-func (this *Stack) Print() string {
-	a := ""
-	node := this.top
-	if node == nil {
-		return a
+func (s *Stack) Print() string {
+	curr := s.Top
+	result := ""
+	for curr != nil {
+		result += curr.Value
+		if curr.Prev != nil {
+			result += " "
+		}
+		curr = curr.Prev
 	}
-	for node.prev != nil {
-		a += node.key + " "
-		node = node.prev
-	}
-	a += node.key
-	return a
+	return result
 }
 
-func ReadStackFromFile(fileStr string) (*Stack, error) {
-	file, err := os.Open(fileStr)
+func ReadStackFromFile(path string) (*Stack, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	s := &Stack{}
+	defer file.Close()
+
+	stack := &Stack{}
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
 	for scanner.Scan() {
-		s.Push(scanner.Text())
+		stack.Push(scanner.Text())
 	}
-	file.Close()
-	return s, nil
+	return stack, nil
 }
 
-func ReadStackFromFileBinary(fileStr string) (*Stack, error) {
-	file, err := os.Open(fileStr)
+func ReadStackFromFileBinary(path string) (*Stack, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	s := &Stack{nil}
-	var stringSize int32
+	defer file.Close()
+
+	stack := &Stack{}
+	var strSize int32
 	for {
-		err := binary.Read(file, binary.LittleEndian, &stringSize)
-		if err == io.EOF {
-			break
-		} else if err != nil {
+		if err := binary.Read(file, binary.LittleEndian, &strSize); err != nil {
+			if err == io.EOF {
+				break
+			}
 			return nil, err
 		}
-		buf := make([]byte, stringSize)
+		buf := make([]byte, strSize)
 		n, err := file.Read(buf)
-		if n != int(stringSize) || err != nil {
+		if n != int(strSize) || err != nil {
 			return nil, err
 		}
-		s.Push(string(buf))
+		stack.Push(string(buf))
 	}
-	file.Close()
-	return s, nil
+	return stack, nil
 }
 
-func writeToFileRec(writer *bufio.Writer, sn *stackNode) {
-	if sn == nil {
+func writeRec(writer *bufio.Writer, node *Node) {
+	if node == nil {
 		return
 	}
-	writeToFileRec(writer, sn.prev)
-	writer.WriteString(sn.key + " ")
+	writeRec(writer, node.Prev)
+	writer.WriteString(node.Value + " ")
 }
 
-func (this *Stack) WriteToFile(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (s *Stack) WriteToFile(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
+	defer file.Close()
+
 	writer := bufio.NewWriter(file)
-	writeToFileRec(writer, this.top)
-	writer.Flush()
-	file.Close()
-	return nil
+	writeRec(writer, s.Top)
+	return writer.Flush()
 }
 
-func writeToFileBinaryRec(file *os.File, sn *stackNode) {
-	if sn == nil {
+func writeBinaryRec(file *os.File, node *Node) {
+	if node == nil {
 		return
 	}
-	writeToFileBinaryRec(file, sn.prev)
-	binary.Write(file, binary.LittleEndian, int32(len(sn.key)))
-	file.Write([]byte(sn.key))
+	writeBinaryRec(file, node.Prev)
+	binary.Write(file, binary.LittleEndian, int32(len(node.Value)))
+	file.Write([]byte(node.Value))
 }
 
-func (this *Stack) WriteToFileBinary(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (s *Stack) WriteToFileBinary(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	writeToFileBinaryRec(file, this.top)
-	file.Close()
+	defer file.Close()
+
+	writeBinaryRec(file, s.Top)
 	return nil
 }

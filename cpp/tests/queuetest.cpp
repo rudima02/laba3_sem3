@@ -35,7 +35,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
 {
     string textTestFile = ".texttestfile";
     string binTestFile = ".bintestfile";
-    //empty
     Queue q;
     q.writeToFile(textTestFile);
     q.writeToFileBinary(binTestFile);
@@ -44,7 +43,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     q = Queue(binTestFile, true);
     BOOST_CHECK_EQUAL(q.toString(), "");
     
-    //not empty
     q.push("1");
     q.push("2");
     q.push("3");
@@ -56,7 +54,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     BOOST_CHECK_EQUAL(textQueue.toString(), binQueue.toString());
     BOOST_CHECK_EQUAL(textQueue.toString(), q.toString());
 
-    //wrong file paths
     string badPath = "/.txt....";
     BOOST_CHECK_THROW(q.writeToFile(badPath), std::ios_base::failure);
     BOOST_CHECK_THROW(q.writeToFileBinary(badPath), std::ios_base::failure);

@@ -130,7 +130,6 @@ func TestToString(t *testing.T) {
 func TestIO(t *testing.T) {
 	textTestFile := ".texttestfile"
 	binTestFile := ".bintestfile"
-	//empty
 	arr := NewArray()
 	require.Nil(t, arr.WriteToFile(textTestFile))
 	require.Nil(t, arr.WriteToFileBinary(binTestFile))
@@ -141,7 +140,6 @@ func TestIO(t *testing.T) {
 	require.Nil(t, err)
 	require.Equal(t, 0, arr.GetSize())
 
-	//not empty
 	arr.Add("123")
 	arr.Add("456")
 	require.Nil(t, arr.WriteToFile(textTestFile))
@@ -154,7 +152,6 @@ func TestIO(t *testing.T) {
 	require.Equal(t, textArr.ToString(), binArr.ToString())
 	require.Equal(t, textArr.ToString(), arr.ToString())
 
-	//wrong file paths
 	badPath := "/.txt...."
 	assert.Error(t, arr.WriteToFile(badPath))
 	assert.Error(t, arr.WriteToFileBinary(badPath))

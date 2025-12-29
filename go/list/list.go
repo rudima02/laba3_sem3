@@ -7,259 +7,255 @@ import (
 	"os"
 )
 
-type ListNode struct {
-	Key  string
-	Next *ListNode
-	Prev *ListNode
+type Node struct {
+	Value string
+	Next  *Node
+	Prev  *Node
 }
 
-type List struct {
-	Tail *ListNode
-	Head *ListNode
+type DoublyLinkedList struct {
+	Head *Node
+	Tail *Node
 }
 
-func (this *List) Insert(key string, index int) {
-	if index == 0 {
-		this.AddHead(key)
+func (dll *DoublyLinkedList) AddHead(val string) {
+	node := &Node{Value: val}
+	if dll.Head == nil {
+		dll.Head = node
+		dll.Tail = node
+		return
+	}
+	node.Next = dll.Head
+	dll.Head.Prev = node
+	dll.Head = node
+}
+
+func (dll *DoublyLinkedList) AddTail(val string) {
+	node := &Node{Value: val}
+	if dll.Tail == nil {
+		dll.Head = node
+		dll.Tail = node
+		return
+	}
+	node.Prev = dll.Tail
+	dll.Tail.Next = node
+	dll.Tail = node
+}
+
+func (dll *DoublyLinkedList) Insert(val string, index int) {
+	if index <= 0 {
+		dll.AddHead(val)
 		return
 	}
 
-	node := this.Head
-	for i := 0; i < index-1; i++ {
-		if node == nil {
-			break
-		}
-		node = node.Next
+	curr := dll.Head
+	for i := 0; i < index-1 && curr != nil; i++ {
+		curr = curr.Next
 	}
-	if node == nil {
+	if curr == nil || curr == dll.Tail {
+		dll.AddTail(val)
 		return
 	}
-	if node == this.Tail {
-		this.AddTail(key)
-		return
-	}
-	newNode := &ListNode{key, nil, nil}
-	newNode.Next = node.Next
-	newNode.Prev = node
-	node.Next = newNode
-	newNode.Next.Prev = node.Prev
+
+	node := &Node{Value: val}
+	node.Next = curr.Next
+	node.Prev = curr
+	curr.Next.Prev = node
+	curr.Next = node
 }
 
-func (this *List) Remove(index int) bool {
-	if index == 0 {
-		return this.RemoveHead()
-	}
-
-	node := this.Head
-	for i := 0; i < index-1; i++ {
-		if node == nil {
-			break
-		}
-		node = node.Next
-	}
-	if node == nil {
+func (dll *DoublyLinkedList) RemoveHead() bool {
+	if dll.Head == nil {
 		return false
 	}
-	if node.Next == this.Tail {
-		return this.RemoveTail()
-	}
-	toDelete := node.Next
-	if toDelete != nil {
-		node.Next = toDelete.Next
-		toDelete.Next.Prev = node
+	if dll.Head == dll.Tail {
+		dll.Head = nil
+		dll.Tail = nil
 		return true
 	}
-	return false
-}
-
-func (this *List) AddTail(key string) {
-	node := &ListNode{key, nil, nil}
-	if this.Tail == nil {
-		this.Tail = node
-		this.Head = node
-		return
-	}
-	node.Prev = this.Tail
-	this.Tail.Next = node
-	this.Tail = node
-}
-
-func (this *List) AddHead(key string) {
-	node := &ListNode{key, nil, nil}
-	if this.Tail == nil {
-		this.Tail = node
-		this.Head = node
-		return
-	}
-	node.Next = this.Head
-	this.Head.Prev = node
-	this.Head = node
-}
-
-func (this *List) RemoveTail() bool {
-	if this.Tail == nil {
-		return false
-	}
-	if this.Tail == this.Head {
-		this.Tail = nil
-		this.Head = nil
-		return true
-	}
-	this.Tail = this.Tail.Prev
-	this.Tail.Next = nil
+	dll.Head = dll.Head.Next
+	dll.Head.Prev = nil
 	return true
 }
 
-func (this *List) RemoveHead() bool {
-	if this.Head == nil {
+func (dll *DoublyLinkedList) RemoveTail() bool {
+	if dll.Tail == nil {
 		return false
 	}
-	if this.Tail == this.Head {
-		this.Tail = nil
-		this.Head = nil
+	if dll.Head == dll.Tail {
+		dll.Head = nil
+		dll.Tail = nil
 		return true
 	}
-	this.Head = this.Head.Next
-	this.Head.Prev = nil
+	dll.Tail = dll.Tail.Prev
+	dll.Tail.Next = nil
 	return true
 }
 
-func (this *List) PrintFromHead() string {
-	node := this.Head
-	if node == nil {
-		return ""
+func (dll *DoublyLinkedList) Remove(index int) bool {
+	if index == 0 {
+		return dll.RemoveHead()
 	}
-	a := ""
-	for node.Next != nil {
-		a += node.Key + " "
-		node = node.Next
-	}
-	a += node.Key
-	return a
-}
 
-func (this *List) PrintFromTail() string {
-	node := this.Tail
-	if node == nil {
-		return ""
+	curr := dll.Head
+	for i := 0; i < index-1 && curr != nil; i++ {
+		curr = curr.Next
 	}
-	a := ""
-	for node.Prev != nil {
-		a += node.Key + " "
-		node = node.Prev
-	}
-	a += node.Key
-	return a
-}
-
-func (this *List) RemoveKey(key string, num int) bool {
-	if num < 1 {
+	if curr == nil || curr.Next == nil {
 		return false
 	}
-	n := 1
-	node := this.Head
-	for node != nil {
-		if node.Key == key {
-			if n == num {
-				if node == this.Tail {
-					return this.RemoveTail()
-				} else if node == this.Head {
-					return this.RemoveHead()
-				} else {
-					node.Prev.Next = node.Next
-					node.Next.Prev = node.Prev
-					node.Next = node.Next.Next
-					return true
-				}
-			}
-			n++
-		}
-		node = node.Next
+	if curr.Next == dll.Tail {
+		return dll.RemoveTail()
 	}
-	return false
+
+	toDelete := curr.Next
+	curr.Next = toDelete.Next
+	toDelete.Next.Prev = curr
+	return true
 }
 
-func (this *List) Find(key string, num int) *ListNode {
+func (dll *DoublyLinkedList) Find(value string, num int) *Node {
 	if num < 1 {
 		return nil
 	}
-	n := 1
-	node := this.Head
-	for node != nil {
-		if node.Key == key {
-			if n == num {
-				return node
+	curr := dll.Head
+	count := 1
+	for curr != nil {
+		if curr.Value == value {
+			if count == num {
+				return curr
 			}
-			n++
+			count++
 		}
-		node = node.Next
+		curr = curr.Next
 	}
 	return nil
 }
 
-func ReadListFromFile(fileStr string) (*List, error) {
-	file, err := os.Open(fileStr)
+func (dll *DoublyLinkedList) RemoveValue(value string, num int) bool {
+	if num < 1 {
+		return false
+	}
+	curr := dll.Head
+	count := 1
+	for curr != nil {
+		if curr.Value == value {
+			if count == num {
+				if curr == dll.Head {
+					return dll.RemoveHead()
+				} else if curr == dll.Tail {
+					return dll.RemoveTail()
+				} else {
+					curr.Prev.Next = curr.Next
+					curr.Next.Prev = curr.Prev
+					return true
+				}
+			}
+			count++
+		}
+		curr = curr.Next
+	}
+	return false
+}
+
+func (dll *DoublyLinkedList) PrintFromHead() string {
+	curr := dll.Head
+	if curr == nil {
+		return ""
+	}
+	result := ""
+	for curr != nil {
+		result += curr.Value
+		if curr.Next != nil {
+			result += " "
+		}
+		curr = curr.Next
+	}
+	return result
+}
+
+func (dll *DoublyLinkedList) PrintFromTail() string {
+	curr := dll.Tail
+	if curr == nil {
+		return ""
+	}
+	result := ""
+	for curr != nil {
+		result += curr.Value
+		if curr.Prev != nil {
+			result += " "
+		}
+		curr = curr.Prev
+	}
+	return result
+}
+
+func ReadListFromFile(path string) (*DoublyLinkedList, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	l := &List{}
+	defer file.Close()
+
+	dll := &DoublyLinkedList{}
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
 	for scanner.Scan() {
-		l.AddTail(scanner.Text())
+		dll.AddTail(scanner.Text())
 	}
-	file.Close()
-	return l, nil
+	return dll, nil
 }
 
-func ReadListFromFileBinary(fileStr string) (*List, error) {
-	file, err := os.Open(fileStr)
+func ReadListFromFileBinary(path string) (*DoublyLinkedList, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	fl := &List{nil, nil}
-	var stringSize int32
+	defer file.Close()
+
+	dll := &DoublyLinkedList{}
+	var strSize int32
 	for {
-		err := binary.Read(file, binary.LittleEndian, &stringSize)
-		if err == io.EOF {
-			break
-		} else if err != nil {
+		if err := binary.Read(file, binary.LittleEndian, &strSize); err != nil {
+			if err == io.EOF {
+				break
+			}
 			return nil, err
 		}
-		buf := make([]byte, stringSize)
+		buf := make([]byte, strSize)
 		n, err := file.Read(buf)
-		if n != int(stringSize) || err != nil {
+		if n != int(strSize) || err != nil {
 			return nil, err
 		}
-		fl.AddTail(string(buf))
+		dll.AddTail(string(buf))
 	}
-	file.Close()
-	return fl, nil
+	return dll, nil
 }
 
-func (this *List) WriteToFile(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (dll *DoublyLinkedList) WriteToFile(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
+	defer file.Close()
+
 	writer := bufio.NewWriter(file)
-	writer.WriteString(this.PrintFromHead())
-	writer.Flush()
-	file.Close()
-	return nil
+	writer.WriteString(dll.PrintFromHead())
+	return writer.Flush()
 }
 
-func (this *List) WriteToFileBinary(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (dll *DoublyLinkedList) WriteToFileBinary(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	node := this.Head
-	for node != nil {
-		binary.Write(file, binary.LittleEndian, int32(len(node.Key)))
-		file.Write([]byte(node.Key))
-		node = node.Next
+	defer file.Close()
+
+	curr := dll.Head
+	for curr != nil {
+		binary.Write(file, binary.LittleEndian, int32(len(curr.Value)))
+		file.Write([]byte(curr.Value))
+		curr = curr.Next
 	}
-	file.Close()
 	return nil
 }

@@ -34,13 +34,13 @@ BOOST_AUTO_TEST_CASE(Remove_Test)
     fl.addTail("4");
     fl.addTail("5");
     fl.addTail("6");
-    BOOST_CHECK_EQUAL(fl.removeHead(), true);//1
-    BOOST_CHECK_EQUAL(fl.removeTail(), true);//6
-    BOOST_CHECK_EQUAL(fl.remove(3), true);//5
+    BOOST_CHECK_EQUAL(fl.removeHead(), true);
+    BOOST_CHECK_EQUAL(fl.removeTail(), true);
+    BOOST_CHECK_EQUAL(fl.remove(3), true);
     BOOST_CHECK_EQUAL(fl.remove(3), false);
     BOOST_CHECK_EQUAL(fl.remove(5), false);
-    BOOST_CHECK_EQUAL(fl.remove(1), true); //3
-    BOOST_CHECK_EQUAL(fl.removeKey("2", 1), true); //2
+    BOOST_CHECK_EQUAL(fl.remove(1), true);
+    BOOST_CHECK_EQUAL(fl.removeKey("2", 1), true);
     BOOST_CHECK_EQUAL(fl.head, fl.tail);
     BOOST_CHECK_EQUAL(fl.head->key, "4");
     BOOST_CHECK_EQUAL(fl.head->prev, nullptr);
@@ -50,12 +50,12 @@ BOOST_AUTO_TEST_CASE(Remove_Test)
     BOOST_CHECK_EQUAL(fl.head, nullptr);
 
     fl.addTail("1");
-    BOOST_CHECK_EQUAL(fl.removeTail(), true);//1
-    BOOST_CHECK_EQUAL(fl.tail, nullptr);//1
+    BOOST_CHECK_EQUAL(fl.removeTail(), true);
+    BOOST_CHECK_EQUAL(fl.tail, nullptr);
 
 
     fl.addTail("1");
-    BOOST_CHECK_EQUAL(fl.remove(0), true);//1
+    BOOST_CHECK_EQUAL(fl.remove(0), true);
     BOOST_CHECK_EQUAL(fl.remove(1), false);
     BOOST_CHECK_EQUAL(fl.removeTail(), false);
     BOOST_CHECK_EQUAL(fl.removeHead(), false);
@@ -99,7 +99,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
 {
     string textTestFile = ".texttestfile";
     string binTestFile = ".bintestfile";
-    //empty
     List fl;
     fl.writeToFile(textTestFile);
     fl.writeToFileBinary(binTestFile);
@@ -108,7 +107,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     fl = List(binTestFile, true);
     BOOST_CHECK_EQUAL(fl.head, nullptr);
     
-    //not empty
     fl.addTail("123");
     fl.addTail("456");
     fl.writeToFile(textTestFile);
@@ -119,7 +117,6 @@ BOOST_AUTO_TEST_CASE(IO_Test)
     BOOST_CHECK(textFL.toStringFromHead() == binFL.toStringFromHead());
     BOOST_CHECK(fl.toStringFromHead() == textFL.toStringFromHead());
 
-    //wrong file paths
     string badPath = "/.txt....";
     BOOST_CHECK_THROW(fl.writeToFile(badPath), std::ios_base::failure);
     BOOST_CHECK_THROW(fl.writeToFileBinary(badPath), std::ios_base::failure);

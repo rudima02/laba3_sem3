@@ -15,160 +15,174 @@ type Array struct {
 }
 
 func NewArray() *Array {
-	arr := Array{0, 0, nil}
-	arr.memory = make([]string, 0)
-	return &arr
-}
-
-func (this *Array) Add(key string) {
-	if this.memorySize < this.size+1 {
-		oldMemory := this.memory
-		if this.size == 0 {
-			this.memorySize = 1
-		} else {
-			this.memorySize = this.size * 2
-		}
-		this.memory = make([]string, this.memorySize)
-		for i := 0; i < this.size; i++ {
-			this.memory[i] = oldMemory[i]
-		}
+	return &Array{
+		memorySize: 0,
+		size:       0,
+		memory:     make([]string, 0),
 	}
-	this.memory[this.size] = key
-	this.size++
 }
 
-func (this *Array) Insert(key string, index int) {
-	if index > this.size || index < 0 {
+func (a *Array) ensureCapacity() {
+	if a.size < a.memorySize {
 		return
 	}
 
-	if this.memorySize < this.size+1 {
-		oldMemory := this.memory
-		if this.size == 0 {
-			this.memorySize = 1
-		} else {
-			this.memorySize = this.size * 2
-		}
-		this.memory = make([]string, this.memorySize)
-		for i := 0; i < index; i++ {
-			this.memory[i] = oldMemory[i]
-		}
-		this.memory[index] = key
-		for i := index + 1; i < this.size+1; i++ {
-			this.memory[i] = oldMemory[i-1]
-		}
-	} else {
-		for i := this.size; i > index; i-- {
-			this.memory[i] = this.memory[i-1]
-		}
-		this.memory[index] = key
+	newCap := 1
+	if a.size > 0 {
+		newCap = a.size * 2
 	}
-	this.size++
+
+	tmp := make([]string, newCap)
+	for i := 0; i < a.size; i++ {
+		tmp[i] = a.memory[i]
+	}
+
+	a.memory = tmp
+	a.memorySize = newCap
 }
 
-func (this *Array) Get(index int) (string, error) {
-	if index >= this.size || index < 0 {
+func (a *Array) Add(key string) {
+	a.ensureCapacity()
+	a.memory[a.size] = key
+	a.size++
+}
+
+func (a *Array) Insert(key string, index int) {
+	if index < 0 || index > a.size {
+		return
+	}
+
+	a.ensureCapacity()
+
+	for i := a.size; i > index; i-- {
+		a.memory[i] = a.memory[i-1]
+	}
+
+	a.memory[index] = key
+	a.size++
+}
+
+func (a *Array) Get(index int) (string, error) {
+	if index < 0 || index >= a.size {
 		return "", errors.New("out of range")
 	}
-	return this.memory[index], nil
+	return a.memory[index], nil
 }
 
-func (this *Array) Remove(index int) {
-	if index >= this.size || index < 0 {
+func (a *Array) Remove(index int) {
+	if index < 0 || index >= a.size {
 		return
 	}
 
-	for i := index; i < this.size-1; i++ {
-		this.memory[i] = this.memory[i+1]
+	for i := index; i < a.size-1; i++ {
+		a.memory[i] = a.memory[i+1]
 	}
-	this.size--
+
+	a.size--
 }
 
-func (this *Array) Change(index int, key string) {
-	if index >= this.size || index < 0 {
+func (a *Array) Change(index int, key string) {
+	if index < 0 || index >= a.size {
 		return
 	}
-	this.memory[index] = key
+	a.memory[index] = key
 }
 
-func (this *Array) ToString() string {
-	if this.size == 0 {
+func (a *Array) GetSize() int {
+	return a.size
+}
+
+func (a *Array) ToString() string {
+	if a.size == 0 {
 		return ""
 	}
 
-	a := ""
-	for i := 0; i < this.size-1; i++ {
-		a += this.memory[i] + " "
+	result := a.memory[0]
+	for i := 1; i < a.size; i++ {
+		result += " " + a.memory[i]
 	}
-	a += this.memory[this.size-1]
-	return a
+	return result
 }
 
-func (this *Array) GetSize() int {
-	return this.size
-}
-
-func ReadArrayFromFile(fileStr string) (*Array, error) {
-	file, err := os.Open(fileStr)
+func ReadArrayFromFile(path string) (*Array, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close()
+
+	arr := NewArray()
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
-	arr := NewArray()
+
 	for scanner.Scan() {
 		arr.Add(scanner.Text())
 	}
-	file.Close()
+
 	return arr, nil
 }
 
-func ReadArrayFromFileBinary(fileStr string) (*Array, error) {
-	file, err := os.Open(fileStr)
+func ReadArrayFromFileBinary(path string) (*Array, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close()
+
 	arr := NewArray()
-	var stringSize int32
+
 	for {
-		err := binary.Read(file, binary.LittleEndian, &stringSize)
-		if err == io.EOF {
-			break
-		} else if err != nil {
+		var size int32
+		if err := binary.Read(file, binary.LittleEndian, &size); err != nil {
+			if err == io.EOF {
+				break
+			}
 			return nil, err
 		}
-		buf := make([]byte, stringSize)
-		n, err := file.Read(buf)
-		if n != int(stringSize) || err != nil {
+
+		buf := make([]byte, size)
+		if _, err := io.ReadFull(file, buf); err != nil {
 			return nil, err
 		}
+
 		arr.Add(string(buf))
 	}
-	file.Close()
+
 	return arr, nil
 }
 
-func (this *Array) WriteToFile(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (a *Array) WriteToFile(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
+	defer file.Close()
+
 	writer := bufio.NewWriter(file)
-	writer.WriteString(this.ToString())
-	writer.Flush()
-	file.Close()
-	return nil
+	_, err = writer.WriteString(a.ToString())
+	if err != nil {
+		return err
+	}
+
+	return writer.Flush()
 }
 
-func (this *Array) WriteToFileBinary(fileStr string) error {
-	file, err := os.OpenFile(fileStr, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+func (a *Array) WriteToFileBinary(path string) error {
+	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	for i := 0; i < this.size; i++ {
-		binary.Write(file, binary.LittleEndian, int32(len(this.memory[i])))
-		file.Write([]byte(this.memory[i]))
+	defer file.Close()
+
+	for i := 0; i < a.size; i++ {
+		str := a.memory[i]
+		if err := binary.Write(file, binary.LittleEndian, int32(len(str))); err != nil {
+			return err
+		}
+		if _, err := file.Write([]byte(str)); err != nil {
+			return err
+		}
 	}
-	file.Close()
+
 	return nil
 }
